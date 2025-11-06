@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PH Weather Search (Hagilap ng Panahon)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* CSS Variables for Clean Design */
+        :root {
+            --primary-blue: #007AFF; 
+            --secondary-gray: #EFEFF4; 
+            --background-color: #F8F8F8;
+            --header-bg: #E0F0FF; 
+            --card-color: #FFFFFF;
+            --text-color: #1C1C1E;
+            --soft-text: #8E8E93;
+            --shadow-light: 0 4px 15px rgba(0, 0, 0, 0.08);
+            --border-radius: 12px;
+        }
+
+        /* Base Styling */
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--background-color); 
+            color: var(--text-color); 
+            padding-top: 0; 
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* === HEADER TITLE STYLES === */
+        header.page-header {
+            width: 100%;
+            background-color: var(--header-bg); 
+            padding: 20px 0;
+            margin-bottom: 30px; 
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            border-bottom: 2px solid var(--primary-blue);
+        }
+        header.page-header h1 {
+            max-width: 650px; 
+            margin: 0 auto;
+            color: var(--primary-blue); 
+            text-align: center; 
+            font-size: 2rem; 
+            font-weight: 700;
+        }
+
+        /* === MAIN CONTAINER STYLES === */
+        .container { 
+            max-width: 650px; 
+            margin: 0 auto; 
+            background-color: var(--card-color); 
+            padding: 35px; 
+            border-radius: var(--border-radius); 
+            box-shadow: var(--shadow-light); 
+            flex-grow: 1; /* Allows container to push footer down */
+        }
+        .subheader { 
+            text-align: center; 
+            color: var(--soft-text); 
+            margin-bottom: 30px; 
+            font-size: 0.95rem;
+            line-height: 1.5; 
+        }
+
+        /* Search Bar & Results */
+        .search-group { display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: nowrap; }
+        #city-input { flex-grow: 1; padding: 12px 15px; border-radius: 8px; border: 1px solid #D1D1D6; font-size: 1rem; background-color: var(--secondary-gray); min-width: 150px; }
+        #search-btn { padding: 12px 20px; border: none; border-radius: 8px; background-color: var(--primary-blue); color: white; cursor: pointer; font-weight: 600; transition: background-color 0.2s; white-space: nowrap; }
+        #weather-details { min-height: 150px; padding: 0; border-radius: 10px; color: var(--text-color); }
+        .loading, .initial-message { text-align: center; color: var(--primary-blue); padding: 30px; font-weight: 500; }
+        .error { text-align: center; color: #FF3B30; padding: 30px; font-weight: 600; }
+
+        /* Current Weather Card */
+        .weather-card-content {
+            display: grid; grid-template-areas: "header header" "temp main-info" "details details"; gap: 20px; padding: 25px;
+            border: 1px solid var(--secondary-gray); border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); margin-bottom: 30px; 
+        }
+        .temp-display { text-align: center; padding-right: 20px; border-right: 1px solid var(--secondary-gray); }
+        .temp-display .current-temp { font-size: 4rem; font-weight: 700; color: #FF3B30; }
+        .main-info { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+        .main-info .condition { font-size: 1.4rem; font-weight: 600; color: #FF9500; margin-bottom: 5px; }
+        .details-grid { display: flex; justify-content: space-around; padding-top: 20px; border-top: 1px solid var(--secondary-gray); margin-top: 10px; }
+        .detail-value { font-size: 1.3rem; font-weight: 700; }
+
+        /* Weekly Forecast Styles */
+        #forecast-section { margin-top: 20px; padding-top: 20px; border-top: 2px solid var(--primary-blue); }
+        #forecast-section h2 { font-size: 1.5rem; color: var(--primary-blue); margin-bottom: 15px; text-align: center; }
+        .forecast-grid { display: flex; justify-content: space-between; gap: 15px; flex-wrap: wrap; }
+        .daily-forecast-item { flex: 1 1 200px; background-color: var(--secondary-gray); padding: 15px; border-radius: var(--border-radius); text-align: center; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05); }
+        .forecast-temp { font-size: 1.1rem; color: #FF3B30; font-weight: 600; }
+        .forecast-temp-low { color: var(--soft-text); font-weight: 400; margin-left: 5px; }
+        .forecast-icon { font-size: 2rem; color: var(--primary-blue); margin-top: 8px; margin-bottom: 5px; }
+        
+        /* === NEW FOOTER STYLES === */
+        footer.page-footer {
+            margin-top: 40px;
+            padding: 15px 20px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--soft-text);
+            border-top: 1px solid #E0E0E0;
+        }
+        footer.page-footer a {
+            color: var(--primary-blue);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        footer.page-footer a:hover {
+            text-decoration: underline;
+        }
+        footer.page-footer span {
+            margin: 0 10px;
+        }
+        
+        /* Responsive adjustments (maintained from previous version) */
+        @media (max-width: 680px) { .container { padding: 20px; max-width: 90%; } header.page-header h1 { font-size: 1.6rem; } }
+        @media (max-width: 480px) {
+            .weather-card-content { grid-template-areas: "header" "temp" "main-info" "details"; gap: 15px; padding: 15px; }
+            .temp-display { border-right: none; padding-right: 0; }
+            .main-info { align-items: center; text-align: center; }
+            .details-grid { flex-wrap: wrap; }
+            .search-group { flex-direction: column; } 
+            .forecast-grid { justify-content: center; }
+            .daily-forecast-item { flex: 1 1 45%; max-width: 150px; }
+            footer.page-footer { font-size: 0.75rem; }
+            footer.page-footer span { display: block; margin: 5px 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="page-header">
+        <h1><i class="fa-solid fa-location-dot"></i> PH Weather Finder</h1>
+    </header>
+
+    <div class="container">
+        <p class="subheader">I-type ang pangalan ng lungsod at pindutin ang **Hagilap**. Kung pareho ang pangalan ng lungsod, magdagdag ng **probinsya** (e.g., **San Fernando, Pampanga**).</p>
+
+        <div class="search-group">
+            <input type="text" id="city-input" placeholder="Hal: Makati, Cebu City, Baguio">
+            <button id="search-btn">Hagilap</button>
+        </div>
+
+        <div id="weather-details">
+            <p class="initial-message"><i class="fa-solid fa-circle-info"></i> Mag-type ng lungsod para magsimula.</p>
+        </div>
+
+        <div id="forecast-section" style="display:none;">
+            <h2>Forecast sa Susunod na Araw</h2>
+            <div class="forecast-grid" id="weekly-forecast-container">
+                </div>
+        </div>
+    </div>
+    
+    <footer class="page-footer">
+        Created by **Norwell** <span>|</span> 
+        Data provided by <a href="https://openweathermap.org/" target="_blank">OpenWeatherMap API</a>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const cityInput = document.getElementById('city-input');
+            const searchBtn = document.getElementById('search-btn');
+            const resultsDiv = document.getElementById('weather-details');
+            const forecastSection = document.getElementById('forecast-section');
+            const forecastContainer = document.getElementById('weekly-forecast-container');
+            
+            // 🛑 IMPORTANT: Your actual API Key
+            const API_KEY = '0dad7f15f731d7f3d1b4e0bea6019f29'; 
+            
+            const msToKmh = (ms) => Math.round(ms * 3.6);
+            
+            const getDayName = (dt_txt) => {
+                const date = new Date(dt_txt);
+                const options = { weekday: 'short', month: 'short', day: 'numeric' };
+                return date.toLocaleDateString('tl-PH', options); 
+            };
+
+            const getWeatherIcon = (iconCode) => {
+                if (iconCode.includes('01')) return 'fa-solid fa-sun'; 
+                if (iconCode.includes('02')) return 'fa-solid fa-cloud-sun'; 
+                if (iconCode.includes('03') || iconCode.includes('04')) return 'fa-solid fa-cloud'; 
+                if (iconCode.includes('09') || iconCode.includes('10')) return 'fa-solid fa-cloud-showers-heavy'; 
+                if (iconCode.includes('11')) return 'fa-solid fa-cloud-bolt'; 
+                if (iconCode.includes('13')) return 'fa-solid fa-snowflake'; 
+                if (iconCode.includes('50')) return 'fa-solid fa-smog'; 
+                return 'fa-solid fa-cloud-question'; 
+            };
+
+            const fetchForecast = async (query) => {
+                const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${query}&appid=${API_KEY}&units=metric`;
+                
+                try {
+                    const response = await fetch(forecastUrl);
+                    const data = await response.json();
+                    
+                    if (data.cod === "200") {
+                        const forecastList = data.list;
+                        const dailyData = {};
+
+                        forecastList.forEach(item => {
+                            const dateKey = item.dt_txt.split(' ')[0]; 
+                            const temp = item.main.temp;
+                            const description = item.weather[0].description;
+                            const iconCode = item.weather[0].icon;
+
+                            if (!dailyData[dateKey]) {
+                                dailyData[dateKey] = { min: temp, max: temp, conditions: [], icons: [] };
+                            }
+                            
+                            dailyData[dateKey].min = Math.min(dailyData[dateKey].min, temp);
+                            dailyData[dateKey].max = Math.max(dailyData[dateKey].max, temp);
+                            
+                            if (dailyData[dateKey].conditions.length === 0) {
+                                dailyData[dateKey].conditions.push(description);
+                                dailyData[dateKey].icons.push(iconCode);
+                            }
+                        });
+
+                        let forecastHTML = '';
+                        let dayCount = 0;
+                        
+                        const dates = Object.keys(dailyData).sort(); 
+                        const tomorrowIndex = dates.findIndex(date => date !== new Date().toISOString().split('T')[0]);
+                        
+                        for (let i = tomorrowIndex; i < dates.length && dayCount < 4; i++) {
+                            const dateKey = dates[i];
+                            const day = dailyData[dateKey];
+                            
+                            const dayName = getDayName(dateKey);
+                            const icon = getWeatherIcon(day.icons[0]);
+                            const condition = day.conditions[0].charAt(0).toUpperCase() + day.conditions[0].slice(1);
+
+                            forecastHTML += `
+                                <div class="daily-forecast-item">
+                                    <strong>${dayName}</strong>
+                                    <i class="${icon} forecast-icon"></i>
+                                    <div>${condition}</div>
+                                    <div class="forecast-temp">
+                                        ${Math.round(day.max)}°C 
+                                        <span class="forecast-temp-low">${Math.round(day.min)}°C</span>
+                                    </div>
+                                </div>
+                            `;
+                            dayCount++;
+                        }
+                        
+                        forecastContainer.innerHTML = forecastHTML;
+                        forecastSection.style.display = 'block';
+
+                    } else {
+                        console.error('Forecast API error:', data.message);
+                        forecastSection.style.display = 'none';
+                    }
+
+                } catch (error) {
+                    console.error('Forecast fetch error:', error);
+                    forecastSection.style.display = 'none';
+                }
+            };
+            
+            const fetchWeather = async (city) => {
+                if (!city) {
+                    resultsDiv.innerHTML = '<p class="error"><i class="fa-solid fa-circle-exclamation"></i> Kailangan ng pangalan ng lungsod! Subukan ulit.</p>';
+                    forecastSection.style.display = 'none';
+                    return;
+                }
+
+                const query = city.includes(',') ? city : `${city},PH`;
+                const url = `https://api.openweathermap.org/data/2.5/weather?q=${query}&appid=${API_KEY}&units=metric`;
+                resultsDiv.innerHTML = '<p class="loading"><i class="fa-solid fa-spinner fa-spin"></i> Naglo-load ng data...</p>';
+                forecastSection.style.display = 'none'; 
+                
+                try {
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    if (data.cod === 200) {
+                        const temp = Math.round(data.main.temp);
+                        const feelsLike = Math.round(data.main.feels_like);
+                        const description = data.weather[0].description;
+                        const humidity = data.main.humidity;
+                        const windSpeed = msToKmh(data.wind.speed);
+                        const pressure = data.main.pressure;
+                        const iconCode = data.weather[0].icon;
+
+                        const formattedDescription = description.charAt(0).toUpperCase() + description.slice(1);
+                        
+                        resultsDiv.innerHTML = `
+                            <div class="weather-card-content">
+                                <div class="city-header">
+                                    <h3>${data.name}</h3>
+                                </div>
+                                
+                                <div class="temp-display">
+                                    <i class="${getWeatherIcon(iconCode)} icon-large"></i>
+                                    <div class="current-temp">${temp}°C</div>
+                                    <div class="feels-like">Dama (Feels Like): ${feelsLike}°C</div>
+                                </div>
+                                
+                                <div class="main-info">
+                                    <div class="condition">${formattedDescription}</div>
+                                    <div class="description">Ang forecast sa susunod na araw ay nasa ibaba.</div>
+                                </div>
+
+                                <div class="details-grid">
+                                    <div class="weather-detail-item">
+                                        <i class="fa-solid fa-wind detail-icon" style="color:#34C759;"></i>
+                                        <div class="detail-value">${windSpeed}</div>
+                                        <div class="detail-label">Bilis ng Hangin (km/h)</div>
+                                    </div>
+                                    <div class="weather-detail-item">
+                                        <i class="fa-solid fa-droplet detail-icon" style="color:#007AFF;"></i>
+                                        <div class="detail-value">${humidity}%</div>
+                                        <div class="detail-label">Alinsangan (Humidity)</div>
+                                    </div>
+                                    <div class="weather-detail-item">
+                                        <i class="fa-solid fa-gauge detail-icon" style="color:#FF9500;"></i>
+                                        <div class="detail-value">${pressure}</div>
+                                        <div class="detail-label">Pressure (hPa)</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        
+                        // --- SECOND CALL: Fetch and display the weekly forecast ---
+                        fetchForecast(query);
+
+                    } else {
+                        resultsDiv.innerHTML = `<p class="error"><i class="fa-solid fa-circle-xmark"></i> Error: Hindi mahanap ang lokasyon na '${city}'. Siguraduhin na tama ang spelling at kasama ang probinsya (e.g., San Fernando, Pampanga).</p>`;
+                        forecastSection.style.display = 'none';
+                    }
+
+                } catch (error) {
+                    resultsDiv.innerHTML = '<p class="error"><i class="fa-solid fa-triangle-exclamation"></i> May error sa network. Paki-ulit mamaya.</p>';
+                    forecastSection.style.display = 'none';
+                    console.error('Fetch error:', error);
+                }
+            };
+
+            // Event Listeners
+            searchBtn.addEventListener('click', () => {
+                fetchWeather(cityInput.value.trim());
+            });
+
+            cityInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    fetchWeather(cityInput.value.trim());
+                }
+            });
+        });
+    </script>
+</body>
+</html>
